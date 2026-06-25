@@ -1,0 +1,33 @@
+= Gradle 9 compatibility test
+
+A standalone consumer build that verifies the Enforcer plugin runs on *Gradle 9*.
+
+== Why this is separate
+
+The main (kordamp) build is pinned to *Gradle 8* — the kordamp build plugins do not yet support
+Gradle 9 — and an 8.x TestKit / Tooling API client cannot drive a Gradle 9.x target. So Gradle 9
+cannot be exercised from the in-build `integrationTest` suite (which covers the Gradle 8.x line).
+
+This project sidesteps both limitations: it is *not* part of the main build, has its own Gradle 9
+wrapper, and applies the plugin from the local Maven repository exactly as a real consumer would.
+Gradle 9 requires *JDK 17+*.
+
+== Running locally
+
+[source,bash]
+----
+# 1. publish the plugin under test to the local Maven repo (from the repo root, JDK 11 or 17)
+./gradlew publishToMavenLocal
+
+# 2. run this consumer build on its Gradle 9 wrapper (JDK 17+)
+cd compat-tests/gradle9
+./gradlew help -PenforcerVersion="$(cat ../../VERSION)"
+----
+
+A successful run applies the plugin, displays the banner and evaluates the configured rules
+(`AlwaysPass` and `RequireGradleVersion`). CI runs the same steps in
+`.github/workflows/gradle9-compat.yml`.
+
+NOTE: The configuration cache is intentionally not enabled here. The plugin registers a
+`Gradle.addListener` build listener, which the configuration cache does not support; making the
+plugin configuration-cache compatible is tracked separately.

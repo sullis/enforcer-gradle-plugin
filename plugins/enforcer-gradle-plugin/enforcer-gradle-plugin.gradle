@@ -66,7 +66,9 @@ task integrationTestJar(type: Jar) {
 }
 
 integrationTest {
+    useJUnitPlatform()
     dependsOn(project(':enforcer-api').jar, project(':enforcer-rules').jar, jar, integrationTestJar)
+    systemProperty 'gradleVersionsUnderTest', (project.findProperty('gradleVersionsUnderTest') ?: project.gradleVersionsUnderTest)
     systemProperty 'project.version', project.version
     systemProperty 'commonsLang3Version', project.commonsLang3Version
     systemProperty 'commonsCodecVersion', project.commonsCodecVersion

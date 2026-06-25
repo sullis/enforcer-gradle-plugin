@@ -1,4 +1,6 @@
 .gradle/
+# Gradle wrapper jars must be committed (overrides a global *.jar ignore, if any)
+!**/gradle/wrapper/gradle-wrapper.jar
 *.iml
 *.ipr
 *.iws

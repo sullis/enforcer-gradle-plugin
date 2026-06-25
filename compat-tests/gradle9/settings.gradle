@@ -1,0 +1,57 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Copyright 2020-2025 The author and/or original authors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+// Standalone consumer build used to verify the Enforcer plugin runs on Gradle 9.
+//
+// It is intentionally NOT part of the main (kordamp) multi-project build, so it can run on a
+// Gradle 9 distribution (the main build is pinned to Gradle 8 because the kordamp build plugins
+// do not support Gradle 9). It resolves the plugin from the local Maven repository, so publish
+// the plugin first:  ../../gradlew publishToMavenLocal
+//
+// The plugin version is taken from the `enforcerVersion` property; override it to match the
+// version under test, e.g. -PenforcerVersion=$(cat ../../VERSION)
+
+pluginManagement {
+    repositories {
+        mavenLocal()
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+
+plugins {
+    id 'org.kordamp.gradle.enforcer' version "${enforcerVersion}"
+}
+
+dependencyResolutionManagement {
+    repositories {
+        mavenCentral()
+    }
+}
+
+rootProject.name = 'gradle9-compatibility-test'
+
+enforce {
+    // A rule that always passes: proves the build-level (settings) enforcer path runs on Gradle 9.
+    rule(enforcer.rules.AlwaysPass)
+    // Asserts we really are running on Gradle 8 or later (fails the build otherwise), exercising
+    // a real rule that reads the running Gradle version.
+    rule(enforcer.rules.RequireGradleVersion) { r ->
+        r.version = '[8.0,)'
+    }
+}

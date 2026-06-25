@@ -1,0 +1,36 @@
+name: 'Gradle 9 Compatibility'
+
+# Verifies that the published Enforcer plugin runs on Gradle 9.
+#
+# The main build is pinned to Gradle 8 (the kordamp build plugins do not support Gradle 9) and an
+# 8.x TestKit client cannot drive a Gradle 9.x target, so Gradle 9 cannot be exercised from the
+# in-build integration tests. Instead we publish the plugin to the local Maven repository and run a
+# standalone consumer build (compat-tests/gradle9) that applies the plugin using its own Gradle 9
+# wrapper. Gradle 9 requires JDK 17+, hence the Java 17 toolchain here.
+
+on:
+  pull_request:
+  push:
+    branches: [ master ]
+
+jobs:
+  gradle9:
+    name: 'Run plugin on Gradle 9'
+    runs-on: ubuntu-latest
+    steps:
+      - name: 'Checkout'
+        uses: actions/checkout@v4
+
+      - name: 'Set up JDK 17'
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+          cache: 'gradle'
+
+      - name: 'Publish plugin to Maven Local'
+        run: ./gradlew publishToMavenLocal --no-daemon
+
+      - name: 'Run Gradle 9 consumer build'
+        working-directory: compat-tests/gradle9
+        run: ./gradlew help --warning-mode all -PenforcerVersion="$(cat ../../VERSION)" --no-daemon
